@@ -4,29 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FRAUDI — Расследование</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        /* Empty-state: маскот по центру чата (не трогаем остальные стили) */
-        .empty-state {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 18px;
-        }
-        .empty-state img {
-            width: 150px;
-            height: auto;
-            object-fit: contain;
-        }
-        .empty-state p {
-            font-family: 'Manrope', sans-serif;
-            font-size: 16px;
-            font-weight: 600;
-            color: #333;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
     <div class="screen">
@@ -47,12 +25,12 @@
 
         <!-- CHAT AREA -->
         <div class="chat-area" id="chatArea">
-            <div class="initiated-badge" id="timestamp">РАССЛЕДОВАНИЕ НАЧАТО: --:--:--</div>
+            <div class="initiated-badge" id="timestamp">--:--:--</div>
 
             <!-- Маскот по центру (пустое состояние) -->
             <div class="empty-state" id="emptyState">
                 <img src="assets/mascot.png" alt="FRAUDI">
-                <p>Расскажите, что случилось</p>
+                <p>Расскажите, что случилось?</p>
             </div>
         </div>
 
@@ -106,20 +84,16 @@
                     </div>
                     <div class="sidebar-card">
                         <div class="card-icon card-icon-lime">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
-                                <line x1="12" y1="9" x2="12" y2="13"></line>
-                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                            </svg>
+                            <img src="assets/history.png" alt="История диалогов">
                         </div>
                         <div class="card-content">
-                            <div class="card-title">МЕНЯ ОБМАНУЛИ</div>
-                            <div class="card-desc">Что делать?</div>
+                            <div class="card-title">ИСТОРИЯ ДИАЛОГОВ</div>
+                            <div class="card-desc">Ваши последние дела</div>
                         </div>
                     </div>
                 </div>
                 <div class="sidebar-footer">
-                    <button class="settings-btn">
+                    <button class="settings-btn" id="settingsBtn">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="3"></circle>
                             <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path>
@@ -133,9 +107,44 @@
                 </div>
             </div>
         </div>
+
+        <!-- ОКНО НАСТРОЕК -->
+        <dialog class="settings-modal" id="settingsModal">
+            <div class="settings-body">
+                <h2>Настройки</h2>
+                <p>FRAUDI помогает разобраться в подозрительных ситуациях. Опишите, что случилось, и бот подскажет, похоже ли это на мошенничество. FRAUDI может ошибаться, пожалуйста перепроверяйте ответы.</p>
+                <label><span>Крупный текст</span><input type="checkbox" id="bigText"></label>
+                <label><span>Скрыть метки схем</span><input type="checkbox" id="hideSources"></label>
+                <button type="button" id="clearChat">Очистить чат</button>
+                <button type="button" id="closeSettings" class="primary">Закрыть</button>
+            </div>
+        </dialog>
     </div>
 
     <script>
+        // === НАСТРОЙКИ ===
+        const screenEl = document.querySelector('.screen');
+        const modal = document.getElementById('settingsModal');
+
+        document.getElementById('settingsBtn').addEventListener('click', () => modal.showModal());
+        document.getElementById('closeSettings').addEventListener('click', () => modal.close());
+        // клик по затемнению вокруг окна
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+        // перезагрузка страницы начинает чат заново
+        document.getElementById('clearChat').addEventListener('click', () => location.reload());
+
+        function setupToggle(id, cssClass) {
+            const box = document.getElementById(id);
+            try { box.checked = localStorage.getItem(id) === '1'; } catch (e) {}
+            screenEl.classList.toggle(cssClass, box.checked);
+            box.addEventListener('change', () => {
+                screenEl.classList.toggle(cssClass, box.checked);
+                try { localStorage.setItem(id, box.checked ? '1' : '0'); } catch (e) {}
+            });
+        }
+        setupToggle('bigText', 'big-text');
+        setupToggle('hideSources', 'no-sources');
+
         // === УТИЛИТЫ ===
         const chatArea = document.getElementById('chatArea');
         const textInput = document.getElementById('textInput');
@@ -148,8 +157,11 @@
 
         // Ставим текущее время
         const now = new Date();
-        const timeStr = now.toISOString().replace('T', '_').slice(0, 16);
-        timestampEl.textContent = `РАССЛЕДОВАНИЕ НАЧАТО: ${timeStr}`;
+        timestampEl.textContent = now.toLocaleDateString('ru-RU', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        }).replace(' г.', '');
 
         // === SIDEBAR ===
         menuBtn.addEventListener('click', () => {
@@ -166,30 +178,31 @@
             const row = document.createElement('div');
             row.className = `message-row ${isUser ? 'user-row' : 'bot-row'}`;
 
-            // Для бота добавляем аватар и имя
-            if (!isUser) {
-                const header = document.createElement('div');
-                header.className = 'bot-header';
-                header.innerHTML = `
-                    <div class="bot-avatar">
-                        <img src="assets/mascot.png" alt="FRAUDI">
-                    </div>
-                    <div class="bot-name">FRAUDI</div>
-                `;
-                row.appendChild(header);
-            }
-
+            // 1. Сначала создаем элемент сообщения
             const msg = document.createElement('div');
             msg.className = `message ${isUser ? 'user' : 'bot'}`;
-            msg.innerHTML = `<div class="message-text">${text}</div>`;
 
-            // Время
+            // 2. Если это бот, добавляем маскота и особый класс
+            if (!isUser) {
+                msg.classList.add('bot-message-with-mascot');
+                msg.innerHTML = `
+                    <div class="mascot-on-message">
+                        <img src="assets/mascot.png" alt="FRAUDI">
+                    </div>
+                    <div class="message-text">${text}</div>
+                `;
+            } else {
+                msg.innerHTML = `<div class="message-text">${text}</div>`;
+            }
+
+            // 3. Добавляем время
             const time = document.createElement('div');
             time.className = `message-time ${isUser ? 'user-time' : ''}`;
             const h = String(now.getHours()).padStart(2, '0');
             const m = String(now.getMinutes()).padStart(2, '0');
             time.textContent = `${h}:${m}`;
 
+            // 4. Собираем всё вместе
             row.appendChild(msg);
             row.appendChild(time);
             chatArea.appendChild(row);
@@ -201,7 +214,6 @@
             const question = textInput.value.trim();
             if (!question) return;
 
-            // Убираем пустое состояние с маскотом при первом сообщении
             if (emptyState) {
                 emptyState.remove();
             }
@@ -211,16 +223,15 @@
 
             // Индикатор "Думаю..."
             const loadingRow = document.createElement('div');
-            loadingRow.className = 'message-row bot-row';
+            loadingRow.className = 'message-row bot-row thinking-row';
             loadingRow.innerHTML = `
-                <div class="bot-header">
-                    <div class="bot-avatar">
-                        <img src="assets/mascot.png" alt="FRAUDI">
+                <div class="thinking-mascot">
+                    <img src="assets/mascot.png" alt="FRAUDI думает">
+                    <div class="thinking-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
                     </div>
-                    <div class="bot-name">FRAUDI</div>
-                </div>
-                <div class="message bot">
-                    <div class="message-text">Анализирую ситуацию...</div>
                 </div>
             `;
             chatArea.appendChild(loadingRow);

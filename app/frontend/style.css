@@ -63,15 +63,20 @@ body {
 /* --- CHAT AREA --- */
 .chat-area {
     flex: 1;
-    padding: 20px 15px;
+    padding: 20px 15px 0 15px; /* Было 20px 15px. 0 снизу убирает "подушку" */
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 24px; /* Увеличил отступ между сообщениями */
+    gap: 24px;
     background-image: radial-gradient(#d0d0d0 1px, transparent 1px);
-    background-size: 20px 20px; /* Легкая сетка для "техничности" */
+    background-size: 20px 20px;
 }
-
+.card-icon img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    display: block;
+}
 .message-row {
     display: flex;
     flex-direction: column;
@@ -870,3 +875,132 @@ body {
 .sticky-cta:hover {
     box-shadow: 4px 4px 0 #8A2BE2;
 }
+.thinking-row {
+    margin-top: auto; /* Прижимает маскота к самому низу чата */
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    margin-bottom: 0; /* Убираем отрицательные отступы */
+    padding-bottom: 0;
+}
+
+.thinking-mascot {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-left: 4px;
+}
+
+.thinking-mascot img {
+    width: 140px;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.thinking-dots {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.thinking-dots span {
+    width: 9px;
+    height: 9px;
+    background: #000;
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
+.thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40%           { transform: scale(1); }
+}
+/* === ПУСТОЕ СОСТОЯНИЕ (Маскот по центру) === */
+.empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+.empty-state img {
+    width: 200px;
+    height: auto;
+    object-fit: contain;
+}
+.empty-state p {
+    font-family: 'Manrope', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+}
+
+/* === МАСКОТ НА СООБЩЕНИИ БОТА === */
+.bot-message-with-mascot {
+    position: relative;
+    padding-top: 35px;
+}
+.mascot-on-message {
+    position: absolute;
+    top: -35px;
+    left: -10px;
+    width: 50px;
+    height: 50px;
+    z-index: 5;
+}
+.mascot-on-message img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(2px 2px 0 #000);
+}
+
+.bot-message-with-mascot {
+    position: relative;
+    padding-top: 24px; /* текст не наезжает на кота */
+}
+
+.mascot-on-message {
+    position: absolute;
+    top: -72px;        
+    left: 12px;        
+    width: 80px;
+    height: 80px;
+    z-index: 5;
+}
+
+.mascot-on-message img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(2px 2px 0 #000);
+}
+/* --- ОКНО НАСТРОЕК --- */
+.settings-modal {
+    margin: auto;
+    width: min(340px, 90vw);
+    background: #FFFEF6;
+    border: 2px solid #000;
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 #000;
+}
+.settings-modal::backdrop { background: rgba(0, 0, 0, 0.5); }
+.settings-body { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.settings-body h2 { font-size: 18px; }
+.settings-body p { font-size: 13px; line-height: 1.5; }
+.settings-body label { display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; }
+.settings-body input { width: 20px; height: 20px; accent-color: #000; }
+.settings-body button { padding: 12px; border: 2px solid #000; border-radius: 12px; background: #fff; font: 800 14px 'Manrope', sans-serif; cursor: pointer; }
+.settings-body button.primary { background: #CEFF5F; }
+.screen.big-text .message-text { font-size: 18px; }
+.screen.no-sources .fraud-badges { display: none; }
