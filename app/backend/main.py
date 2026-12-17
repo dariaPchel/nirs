@@ -369,6 +369,36 @@ def ask():
     })
 
 
+# ====== ПРОВЕРКА НОМЕРА ======
+
+PHONES_PATH = Path(__file__).parent / "phones.json"
+
+
+def normalize_phone(phone):
+    """Оставляет 10 цифр номера без +7 или 8."""
+    return "".join(c for c in str(phone) if c.isdigit())[-10:]
+
+
+@app.route("/check_phone", methods=["POST"])
+def check_phone():
+    import json
+
+    data = request.get_json(silent=True) or {}
+    phone = normalize_phone(data.get("phone", ""))
+
+    if len(phone) != 10:
+        return jsonify({"error": "Неверный номер"}), 400
+
+    with open(PHONES_PATH, encoding="utf-8") as file:
+        phones = json.load(file)
+
+    for item in phones:
+        if normalize_phone(item["phone"]) == phone:
+            return jsonify({"found": True, "organization": item["organization"]})
+
+    return jsonify({"found": False})
+
+
 # ====== ЗАПУСК СЕРВЕРА ======
 
 if __name__ == "__main__":

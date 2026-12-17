@@ -43,7 +43,7 @@
 
         <!-- Описание -->
         <p class="landing-description">
-            Отправь мне ссылку или текст подозрительного сообщения. Я разберусь, кто за этим стоит.
+            Отправь мне номер телефона или текст подозрительного сообщения. Я разберусь, кто за этим стоит.
         </p>
 
                 <!-- Блок действий: Карусель + Sticky кнопка -->
@@ -54,7 +54,7 @@
                 <div class="carousel-track">
 
                     <!-- 1. Проверить номер -->
-                    <button class="landing-btn btn-white carousel-btn">
+                    <button class="landing-btn btn-white carousel-btn" onclick="location.href='chat.html#phone'">
                         <div class="btn-icon btn-icon-lime">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
@@ -66,35 +66,16 @@
                         </div>
                     </button>
 
-                    <!-- 2. Анализ ссылки -->
-                    <button class="landing-btn btn-white carousel-btn">
+                    <!-- 2. История диалогов -->
+                    <button class="landing-btn btn-white carousel-btn" onclick="location.href='chat.html#history'">
                         <div class="btn-icon btn-icon-purple">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                            </svg>
+                            <img src="assets/history.png" alt="" width="26" height="26">
                         </div>
                         <div class="btn-text">
-                            <div class="btn-title">АНАЛИЗ ССЫЛКИ</div>
-                            <div class="btn-subtitle">Безопасно ли?</div>
+                            <div class="btn-title">ИСТОРИЯ ДИАЛОГОВ</div>
+                            <div class="btn-subtitle">Ваши последние дела</div>
                         </div>
                     </button>
-
-                    <!-- 3. Меня обманули -->
-                    <button class="landing-btn btn-white carousel-btn">
-                        <div class="btn-icon btn-icon-lime">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                                <line x1="12" y1="9" x2="12" y2="13"></line>
-                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                            </svg>
-                        </div>
-                        <div class="btn-text">
-                            <div class="btn-title">МЕНЯ ОБМАНУЛИ</div>
-                            <div class="btn-subtitle">Что делать?</div>
-                        </div>
-                    </button>
-
                 </div>
             </div>
 

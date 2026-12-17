@@ -79,8 +79,7 @@ body {
     object-fit: contain;
     display: block;
 }
-    background-size: 20px 20px;
-}
+
 .card-icon img {
     width: 26px;
     height: 26px;
@@ -443,7 +442,7 @@ body {
 .sidebar-cards {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 5px;
 }
 
 .sidebar-card {

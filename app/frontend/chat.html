@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FRAUDI — Расследование</title>
     <link rel="stylesheet" href="style.css?v=2">
+    <style>
+        .settings-body .history-open { text-align: left; overflow-wrap: anywhere; }
+        .settings-body .history-open.selected { border-color: #9B4DFF; }
+        .settings-body button:disabled { opacity: 0.4; cursor: default; }
+        .history-actions { display: flex; gap: 8px; }
+        .history-actions button { flex: 1; }
+        .history-actions [hidden] { display: none; }
+    </style>
 </head>
 <body>
     <div class="screen">
@@ -59,7 +67,7 @@
                 </div>
                 <div class="sidebar-title">Что ещё я умею?</div>
                 <div class="sidebar-cards">
-                    <div class="sidebar-card">
+                    <div class="sidebar-card" id="phoneCard">
                         <div class="card-icon card-icon-lime">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"></path>
@@ -70,26 +78,24 @@
                             <div class="card-desc">Узнай, кто звонил</div>
                         </div>
                     </div>
-                    <div class="sidebar-card">
+                    <div class="sidebar-card" id="historyCard">
                         <div class="card-icon card-icon-purple">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path>
-                                <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path>
-                            </svg>
-                        </div>
-                        <div class="card-content">
-                            <div class="card-title">АНАЛИЗ ССЫЛКИ</div>
-                            <div class="card-desc">Безопасно ли?</div>
-                        </div>
-                    </div>
-                    <div class="sidebar-card">
-                        <div class="card-icon card-icon-lime">
                             <img src="assets/history.png" alt="История диалогов">
                         </div>
                         <div class="card-content">
                             <div class="card-title">ИСТОРИЯ ДИАЛОГОВ</div>
                             <div class="card-desc">Ваши последние дела</div>
                         </div>
+                    </div>
+                <div class="sidebar-card" id="newChat">
+                    <div class="card-icon card-icon-lime">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                            <path d="M12 5v14M5 12h14"></path>
+                        </svg>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-title">НОВЫЙ ЧАТ</div>
+                        <div class="card-desc">Начать новое дело</div>
                     </div>
                 </div>
                 <div class="sidebar-footer">
@@ -115,8 +121,21 @@
                 <p>FRAUDI помогает разобраться в подозрительных ситуациях. Опишите, что случилось, и бот подскажет, похоже ли это на мошенничество. FRAUDI может ошибаться, пожалуйста перепроверяйте ответы.</p>
                 <label><span>Крупный текст</span><input type="checkbox" id="bigText"></label>
                 <label><span>Скрыть метки схем</span><input type="checkbox" id="hideSources"></label>
-                <button type="button" id="clearChat">Очистить чат</button>
                 <button type="button" id="closeSettings" class="primary">Закрыть</button>
+            </div>
+        </dialog>
+
+        <!-- ОКНО ИСТОРИИ -->
+        <dialog class="settings-modal" id="historyModal">
+            <div class="settings-body">
+                <h2>История диалогов</h2>
+                <div class="settings-body" id="historyList" style="padding: 0"></div>
+                <div class="history-actions">
+                    <button type="button" id="startDelete">Удалить</button>
+                    <button type="button" id="deleteAll" hidden>Удалить все</button>
+                    <button type="button" id="deleteSelected" hidden>Удалить (0)</button>
+                </div>
+                <button type="button" id="closeHistory" class="primary">Закрыть</button>
             </div>
         </dialog>
     </div>
@@ -130,8 +149,6 @@
         document.getElementById('closeSettings').addEventListener('click', () => modal.close());
         // клик по затемнению вокруг окна
         modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
-        // перезагрузка страницы начинает чат заново
-        document.getElementById('clearChat').addEventListener('click', () => location.reload());
 
         function setupToggle(id, cssClass) {
             const box = document.getElementById(id);
@@ -155,14 +172,6 @@
         const timestampEl = document.getElementById('timestamp');
         const emptyState = document.getElementById('emptyState');
 
-        // Ставим текущее время
-        const now = new Date();
-        timestampEl.textContent = now.toLocaleDateString('ru-RU', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        }).replace(' г.', '');
-
         // === SIDEBAR ===
         menuBtn.addEventListener('click', () => {
             sidebar.classList.toggle('open');
@@ -173,52 +182,266 @@
             sidebarOverlay.classList.remove('open');
         });
 
+        // === ДИАЛОГИ ===
+        let chats = [];
+        try { chats = JSON.parse(localStorage.getItem('chats')) || []; } catch (e) {}
+        let chat;
+
+        function save() {
+            try { localStorage.setItem('chats', JSON.stringify(chats)); } catch (e) {}
+        }
+
+        function formatDate(ms) {
+            return new Date(ms).toLocaleDateString('ru-RU', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            }).replace(' г.', '');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openChat(target) {
+            chat = target;
+            timestampEl.textContent = formatDate(chat.created);
+            chatArea.replaceChildren(timestampEl);
+            if (chat.messages.length) chat.messages.forEach(showMessage);
+            else chatArea.appendChild(emptyState);
+                    }
+
+        function newChat() {
+            // пустой диалог не плодим
+            if (chat && !chat.messages.length) return openChat(chat);
+            const fresh = { id: `chat-${Date.now()}`, created: Date.now(), messages: [] };
+            chats.unshift(fresh);
+            save();
+            openChat(fresh);
+        }
+
         // === ДОБАВЛЕНИЕ СООБЩЕНИЙ ===
-        function addMessage(text, isUser) {
+        function addMessage(target, text, isUser, sources = []) {
+            const message = { text, isUser, sources, sent: Date.now() };
+            target.messages.push(message);
+            save();
+            // ответ мог прийти, когда уже открыт другой диалог
+            if (target === chat) {
+                emptyState.remove();
+                showMessage(message);
+            }
+        }
+
+        function showMessage({ text, isUser, sources, sent }) {
             const row = document.createElement('div');
             row.className = `message-row ${isUser ? 'user-row' : 'bot-row'}`;
 
-            // 1. Сначала создаем элемент сообщения
             const msg = document.createElement('div');
             msg.className = `message ${isUser ? 'user' : 'bot'}`;
 
-            // 2. Если это бот, добавляем маскота и особый класс
+            let body = escapeHtml(text);
+            if (sources.length) {
+                body += '<div class="fraud-badges">' + sources.map(s =>
+                    `<span class="badge badge-lime">${escapeHtml(`${s.id}: ${s.schema}`)}</span>`
+                ).join('') + '</div>';
+            }
+
             if (!isUser) {
                 msg.classList.add('bot-message-with-mascot');
                 msg.innerHTML = `
                     <div class="mascot-on-message">
                         <img src="assets/mascot.png" alt="FRAUDI">
                     </div>
-                    <div class="message-text">${text}</div>
+                    <div class="message-text">${body}</div>
                 `;
             } else {
-                msg.innerHTML = `<div class="message-text">${text}</div>`;
+                msg.innerHTML = `<div class="message-text">${body}</div>`;
             }
 
-            // 3. Добавляем время
             const time = document.createElement('div');
             time.className = `message-time ${isUser ? 'user-time' : ''}`;
-            const h = String(now.getHours()).padStart(2, '0');
-            const m = String(now.getMinutes()).padStart(2, '0');
-            time.textContent = `${h}:${m}`;
+            time.textContent = new Date(sent).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-            // 4. Собираем всё вместе
             row.appendChild(msg);
             row.appendChild(time);
             chatArea.appendChild(row);
             chatArea.scrollTop = chatArea.scrollHeight;
         }
 
+        // === ИСТОРИЯ ===
+        const historyModal = document.getElementById('historyModal');
+        const historyList = document.getElementById('historyList');
+
+        const deleteSelected = document.getElementById('deleteSelected');
+        const deleteAll = document.getElementById('deleteAll');
+        const startDelete = document.getElementById('startDelete');
+        const selected = new Set();
+        let deleting = false;
+
+        // «Удалить» превращается в «Удалить все» и «Удалить (N)»
+        function updateButtons() {
+            const empty = !chats.some(c => c.messages.length);
+            if (empty) deleting = false;
+            startDelete.hidden = deleting;
+            startDelete.disabled = empty;
+            deleteAll.hidden = !deleting;
+            deleteSelected.hidden = !deleting;
+            deleteSelected.disabled = !selected.size;
+            deleteSelected.textContent = `Удалить (${selected.size})`;
+        }
+
+        function renderHistory() {
+            historyList.replaceChildren();
+            const saved = chats.filter(c => c.messages.length);
+            if (!saved.length) historyList.textContent = 'Пока нет диалогов';
+            updateButtons();
+
+            saved.forEach(c => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'history-open';
+                const title = c.messages[0].text;
+                item.textContent = `${formatDate(c.created)}: ${title.length > 40 ? title.slice(0, 40) + '…' : title}`;
+                item.classList.toggle('selected', selected.has(c.id));
+                item.addEventListener('click', () => {
+                    // в режиме удаления нажатие выделяет диалог
+                    if (deleting) {
+                        if (!selected.delete(c.id)) selected.add(c.id);
+                        item.classList.toggle('selected', selected.has(c.id));
+                        updateButtons();
+                        return;
+                    }
+                    setPhoneMode(false);
+                    openChat(c);
+                    historyModal.close();
+                    closeSidebar();
+                });
+
+                historyList.appendChild(item);
+            });
+        }
+
+        function deleteChats(ids) {
+            chats = chats.filter(c => !ids.has(c.id));
+            save();
+            selected.clear();
+            deleting = false;
+            // если удалили открытый диалог, начинаем новый
+            if (ids.has(chat.id)) newChat();
+            renderHistory();
+        }
+
+        startDelete.addEventListener('click', () => {
+            deleting = true;
+            updateButtons();
+        });
+        deleteSelected.addEventListener('click', () => {
+            if (confirm(`Удалить выбранные диалоги (${selected.size})?`)) deleteChats(new Set(selected));
+        });
+        deleteAll.addEventListener('click', () => {
+            if (confirm('Удалить все диалоги?')) deleteChats(new Set(chats.map(c => c.id)));
+        });
+
+        document.getElementById('historyCard').addEventListener('click', () => {
+            selected.clear();
+            deleting = false;
+            renderHistory();
+            historyModal.showModal();
+        });
+        document.getElementById('closeHistory').addEventListener('click', () => historyModal.close());
+
+        document.getElementById('newChat').addEventListener('click', () => {
+            setPhoneMode(false);
+            newChat();
+            modal.close();
+            closeSidebar();
+        });
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('open');
+        }
+
+        // при каждом входе в чат начинаем с чистого диалога
+        const emptyChat = chats.find(c => !c.messages.length);
+        if (emptyChat) openChat(emptyChat); else newChat();
+
+        // === ПРОВЕРКА НОМЕРА ===
+        let phoneMode = false;
+
+        function setPhoneMode(on) {
+            phoneMode = on;
+            textInput.value = '';
+            textInput.type = on ? 'tel' : 'text';
+            textInput.placeholder = on ? '+7 ХХХ ХХХ ХХ ХХ' : 'Опишите ситуацию...';
+        }
+
+        function formatPhone(value) {
+            let digits = value.replace(/\D/g, '');
+            // убираем код страны: +7, 7 или 8
+            if (value.startsWith('+7') || (/^[78]/.test(digits) && (digits.length === 1 || digits.length === 11))) {
+                digits = digits.slice(1);
+            }
+            const d = digits.slice(0, 10);
+            return ['+7', d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8)].filter(Boolean).join(' ');
+        }
+
+        textInput.addEventListener('input', (e) => {
+            if (!phoneMode) return;
+            const erasing = (e.inputType || '').startsWith('delete');
+            const formatted = formatPhone(textInput.value);
+            textInput.value = erasing && formatted === '+7' ? '' : formatted;
+        });
+
+        async function checkPhone() {
+            const phone = textInput.value;
+            // пустое поле: выходим из режима проверки номера
+            if (!phone) return setPhoneMode(false);
+
+            const target = chat;
+            if (phone.replace(/\D/g, '').length !== 11) {
+                addMessage(target, 'Введите номер полностью: +7 ХХХ ХХХ ХХ ХХ', false);
+                return;
+            }
+
+            setPhoneMode(false);
+            addMessage(target, `Проверить номер ${phone}`, true);
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/check_phone', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone })
+                });
+                if (!response.ok) throw new Error(response.status);
+                const data = await response.json();
+                addMessage(target, data.found
+                    ? `Номер есть в нашей базе: ${data.organization}. Но мошенники умеют подменять номера, поэтому будьте бдительны и осторожны!`
+                    : 'Этого номера нет в нашей базе. Это не значит, что он мошеннический или безопасный.', false);
+            } catch (error) {
+                addMessage(target, '⚠️ Не удалось проверить номер. Убедитесь, что main.py запущен.', false);
+                console.error(error);
+            }
+        }
+
+        document.getElementById('phoneCard').addEventListener('click', () => {
+            newChat();
+            setPhoneMode(true);
+            closeSidebar();
+            textInput.focus();
+        });
+        // переход с главной страницы по кнопке «Проверить номер»
+        if (location.hash === '#phone') setPhoneMode(true);
+        if (location.hash === '#history') document.getElementById('historyCard').click();
+
         // === ОТПРАВКА ЗАПРОСА ===
         async function sendMessage() {
+            if (phoneMode) return checkPhone();
             const question = textInput.value.trim();
             if (!question) return;
 
-            if (emptyState) {
-                emptyState.remove();
-            }
-
-            addMessage(question, true);
+            const target = chat;
+            addMessage(target, question, true);
             textInput.value = '';
 
             // Индикатор "Думаю..."
@@ -241,25 +464,17 @@
                 const response = await fetch('http://127.0.0.1:5000/ask', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question })
+                    body: JSON.stringify({ question, conversation_id: target.id })
                 });
 
                 const data = await response.json();
                 loadingRow.remove();
 
-                let answerText = data.answer || 'Не удалось получить ответ.';
-                if (data.sources && data.sources.length > 0) {
-                    answerText += '<div class="fraud-badges">';
-                    data.sources.forEach(s => {
-                        answerText += `<span class="badge badge-lime">${s.id}: ${s.schema}</span>`;
-                    });
-                    answerText += '</div>';
-                }
-                addMessage(answerText, false);
+                addMessage(target, data.answer || 'Не удалось получить ответ.', false, data.sources || []);
 
             } catch (error) {
                 loadingRow.remove();
-                addMessage('⚠️ Ошибка соединения с сервером. Убедись, что <b>main.py</b> запущен!', false);
+                addMessage(target, '⚠️ Ошибка соединения с сервером. Убедись, что main.py запущен!', false);
                 console.error(error);
             }
         }
