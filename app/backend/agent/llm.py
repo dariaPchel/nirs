@@ -53,7 +53,9 @@ def generate_answer(user_message: str) -> RAGResponse:
     )
 
     content = response.choices[0].message.content
-
+    print("\n=== RAW LLM RESPONSE ===")
+    print(repr(content))
+    print("========================\n")
     return RAGResponse.model_validate_json(content)
 
 

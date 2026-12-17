@@ -1,6 +1,10 @@
 from pathlib import Path
 from dotenv import load_dotenv
 
+import os
+import psycopg
+from psycopg.rows import dict_row
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
@@ -8,6 +12,7 @@ from rag.bm25 import build_index
 from agent.llm import create_main_agent
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 import os
 
@@ -347,19 +352,29 @@ def ask():
     # Получаем итоговый ответ главного агента.
     answer = result["messages"][-1].content
 
-    # Извлекаем источники, если был вызван analyze_fraud.
+    # Извлекаем источники только из текущего запроса.
     sources_list = []
 
-    for message in result["messages"]:
-        if getattr(message, "type", None) == "tool":
-            if getattr(message, "name", None) == "analyze_fraud":
-                try:
-                    import json
+    for message in reversed(result["messages"]):
+        # Дошли до сообщения пользователя текущего запроса.
+        # Всё, что находится дальше в истории, нас не интересует.
+        if getattr(message, "type", None) == "human":
+            break
 
-                    tool_result = json.loads(message.content)
-                    sources_list = tool_result.get("sources", [])
-                except (json.JSONDecodeError, TypeError):
-                    pass
+        if (
+            getattr(message, "type", None) == "tool"
+            and getattr(message, "name", None) == "analyze_fraud"
+        ):
+            try:
+                import json
+
+                tool_result = json.loads(message.content)
+                sources_list = tool_result.get("sources", [])
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+            break
+
 
     print(f"🤖 FRAUDI: {answer}")
 
@@ -369,10 +384,8 @@ def ask():
     })
 
 
+
 # ====== ПРОВЕРКА НОМЕРА ======
-
-PHONES_PATH = Path(__file__).parent / "phones.json"
-
 
 def normalize_phone(phone):
     """Оставляет 10 цифр номера без +7 или 8."""
@@ -381,22 +394,78 @@ def normalize_phone(phone):
 
 @app.route("/check_phone", methods=["POST"])
 def check_phone():
-    import json
-
     data = request.get_json(silent=True) or {}
     phone = normalize_phone(data.get("phone", ""))
 
     if len(phone) != 10:
         return jsonify({"error": "Неверный номер"}), 400
 
-    with open(PHONES_PATH, encoding="utf-8") as file:
-        phones = json.load(file)
+    if not DATABASE_URL:
+        return jsonify({
+            "error": "Не настроено подключение к базе данных"
+        }), 500
 
-    for item in phones:
-        if normalize_phone(item["phone"]) == phone:
-            return jsonify({"found": True, "organization": item["organization"]})
+    phone_e164 = "+7" + phone
 
-    return jsonify({"found": False})
+    try:
+        with psycopg.connect(
+            DATABASE_URL,
+            row_factory=dict_row
+        ) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        phone_e164,
+                        phone_raw,
+                        short_code,
+                        phone_role,
+                        phone_notes,
+                        display_name,
+                        short_name,
+                        full_name,
+                        kind,
+                        inn,
+                        ogrn,
+                        address_text,
+                        domain,
+                        website_url,
+                        license_number,
+                        license_type,
+                        license_status,
+                        phone_source_url,
+                        phone_source_title,
+                        phone_verified_at
+                    FROM v_phone_lookup
+                    WHERE phone_e164 = %s
+                    """,
+                    (phone_e164,)
+                )
+
+                organization = cur.fetchone()
+
+    except psycopg.Error:
+        app.logger.exception("Ошибка подключения к verified-contacts-db")
+        return jsonify({
+            "error": "Не удалось выполнить проверку номера"
+        }), 503
+
+    if organization is None:
+        return jsonify({"found": False})
+
+    details = dict(organization)
+
+    # Преобразуем дату в строку для JSON.
+    if details["phone_verified_at"] is not None:
+        details["phone_verified_at"] = (
+            details["phone_verified_at"].isoformat()
+        )
+
+    return jsonify({
+        "found": True,
+        "organization": details["display_name"],
+        "details": details
+    })
 
 
 # ====== ЗАПУСК СЕРВЕРА ======

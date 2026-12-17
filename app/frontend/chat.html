@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FRAUDI — Расследование</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=4">
     <style>
         .settings-body .history-open { text-align: left; overflow-wrap: anywhere; }
         .settings-body .history-open.selected { border-color: #9B4DFF; }
@@ -87,15 +87,16 @@
                             <div class="card-desc">Ваши последние дела</div>
                         </div>
                     </div>
-                <div class="sidebar-card" id="newChat">
-                    <div class="card-icon card-icon-lime">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-                            <path d="M12 5v14M5 12h14"></path>
-                        </svg>
-                    </div>
-                    <div class="card-content">
-                        <div class="card-title">НОВЫЙ ЧАТ</div>
-                        <div class="card-desc">Начать новое дело</div>
+                    <div class="sidebar-card" id="newChat">
+                        <div class="card-icon card-icon-lime">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <path d="M12 5v14M5 12h14"></path>
+                            </svg>
+                        </div>
+                        <div class="card-content">
+                            <div class="card-title">НОВЫЙ ЧАТ</div>
+                            <div class="card-desc">Начать новое дело</div>
+                        </div>
                     </div>
                 </div>
                 <div class="sidebar-footer">
@@ -138,6 +139,38 @@
                 <button type="button" id="closeHistory" class="primary">Закрыть</button>
             </div>
         </dialog>
+
+        <!-- МОДАЛКА ПРОВЕРКИ НОМЕРА -->
+        <dialog class="phone-check-modal" id="phoneCheckModal">
+            <div class="pcm-body">
+                <div class="pcm-header">
+                    <div class="pcm-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                        </svg>
+                    </div>
+                    <h2>ПРОВЕРКА НОМЕРА</h2>
+                    <p>Введите номер, чтобы узнать, кому он принадлежит</p>
+                </div>
+
+                <div class="pcm-input-row">
+                    <div class="pcm-input">
+                        <!-- Префикс убран, теперь всё форматируется внутри самого input -->
+                        <input type="tel" id="phoneInput" placeholder="+7 (XXX) XXX-XX-XX" autocomplete="off">
+                    </div>
+                    <button class="pcm-check-btn" id="phoneCheckBtn" aria-label="Проверить">
+                        <svg class="pcm-icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="pcm-result" id="phoneResult" hidden></div>
+
+                <button class="pcm-close-btn" id="phoneCloseBtn">Закрыть</button>
+            </div>
+        </dialog>
     </div>
 
     <script>
@@ -147,7 +180,6 @@
 
         document.getElementById('settingsBtn').addEventListener('click', () => modal.showModal());
         document.getElementById('closeSettings').addEventListener('click', () => modal.close());
-        // клик по затемнению вокруг окна
         modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
 
         function setupToggle(id, cssClass) {
@@ -209,10 +241,9 @@
             chatArea.replaceChildren(timestampEl);
             if (chat.messages.length) chat.messages.forEach(showMessage);
             else chatArea.appendChild(emptyState);
-                    }
+        }
 
         function newChat() {
-            // пустой диалог не плодим
             if (chat && !chat.messages.length) return openChat(chat);
             const fresh = { id: `chat-${Date.now()}`, created: Date.now(), messages: [] };
             chats.unshift(fresh);
@@ -225,7 +256,6 @@
             const message = { text, isUser, sources, sent: Date.now() };
             target.messages.push(message);
             save();
-            // ответ мог прийти, когда уже открыт другой диалог
             if (target === chat) {
                 emptyState.remove();
                 showMessage(message);
@@ -278,7 +308,6 @@
         const selected = new Set();
         let deleting = false;
 
-        // «Удалить» превращается в «Удалить все» и «Удалить (N)»
         function updateButtons() {
             const empty = !chats.some(c => c.messages.length);
             if (empty) deleting = false;
@@ -304,14 +333,12 @@
                 item.textContent = `${formatDate(c.created)}: ${title.length > 40 ? title.slice(0, 40) + '…' : title}`;
                 item.classList.toggle('selected', selected.has(c.id));
                 item.addEventListener('click', () => {
-                    // в режиме удаления нажатие выделяет диалог
                     if (deleting) {
                         if (!selected.delete(c.id)) selected.add(c.id);
                         item.classList.toggle('selected', selected.has(c.id));
                         updateButtons();
                         return;
                     }
-                    setPhoneMode(false);
                     openChat(c);
                     historyModal.close();
                     closeSidebar();
@@ -326,7 +353,6 @@
             save();
             selected.clear();
             deleting = false;
-            // если удалили открытый диалог, начинаем новый
             if (ids.has(chat.id)) newChat();
             renderHistory();
         }
@@ -351,7 +377,6 @@
         document.getElementById('closeHistory').addEventListener('click', () => historyModal.close());
 
         document.getElementById('newChat').addEventListener('click', () => {
-            setPhoneMode(false);
             newChat();
             modal.close();
             closeSidebar();
@@ -362,81 +387,11 @@
             sidebarOverlay.classList.remove('open');
         }
 
-        // при каждом входе в чат начинаем с чистого диалога
         const emptyChat = chats.find(c => !c.messages.length);
         if (emptyChat) openChat(emptyChat); else newChat();
 
-        // === ПРОВЕРКА НОМЕРА ===
-        let phoneMode = false;
-
-        function setPhoneMode(on) {
-            phoneMode = on;
-            textInput.value = '';
-            textInput.type = on ? 'tel' : 'text';
-            textInput.placeholder = on ? '+7 ХХХ ХХХ ХХ ХХ' : 'Опишите ситуацию...';
-        }
-
-        function formatPhone(value) {
-            let digits = value.replace(/\D/g, '');
-            // убираем код страны: +7, 7 или 8
-            if (value.startsWith('+7') || (/^[78]/.test(digits) && (digits.length === 1 || digits.length === 11))) {
-                digits = digits.slice(1);
-            }
-            const d = digits.slice(0, 10);
-            return ['+7', d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8)].filter(Boolean).join(' ');
-        }
-
-        textInput.addEventListener('input', (e) => {
-            if (!phoneMode) return;
-            const erasing = (e.inputType || '').startsWith('delete');
-            const formatted = formatPhone(textInput.value);
-            textInput.value = erasing && formatted === '+7' ? '' : formatted;
-        });
-
-        async function checkPhone() {
-            const phone = textInput.value;
-            // пустое поле: выходим из режима проверки номера
-            if (!phone) return setPhoneMode(false);
-
-            const target = chat;
-            if (phone.replace(/\D/g, '').length !== 11) {
-                addMessage(target, 'Введите номер полностью: +7 ХХХ ХХХ ХХ ХХ', false);
-                return;
-            }
-
-            setPhoneMode(false);
-            addMessage(target, `Проверить номер ${phone}`, true);
-
-            try {
-                const response = await fetch('http://127.0.0.1:5000/check_phone', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone })
-                });
-                if (!response.ok) throw new Error(response.status);
-                const data = await response.json();
-                addMessage(target, data.found
-                    ? `Номер есть в нашей базе: ${data.organization}. Но мошенники умеют подменять номера, поэтому будьте бдительны и осторожны!`
-                    : 'Этого номера нет в нашей базе. Это не значит, что он мошеннический или безопасный.', false);
-            } catch (error) {
-                addMessage(target, '⚠️ Не удалось проверить номер. Убедитесь, что main.py запущен.', false);
-                console.error(error);
-            }
-        }
-
-        document.getElementById('phoneCard').addEventListener('click', () => {
-            newChat();
-            setPhoneMode(true);
-            closeSidebar();
-            textInput.focus();
-        });
-        // переход с главной страницы по кнопке «Проверить номер»
-        if (location.hash === '#phone') setPhoneMode(true);
-        if (location.hash === '#history') document.getElementById('historyCard').click();
-
-        // === ОТПРАВКА ЗАПРОСА ===
+        // === ОТПРАВКА ЗАПРОСА (ОСНОВНОЙ ЧАТ) ===
         async function sendMessage() {
-            if (phoneMode) return checkPhone();
             const question = textInput.value.trim();
             if (!question) return;
 
@@ -444,7 +399,6 @@
             addMessage(target, question, true);
             textInput.value = '';
 
-            // Индикатор "Думаю..."
             const loadingRow = document.createElement('div');
             loadingRow.className = 'message-row bot-row thinking-row';
             loadingRow.innerHTML = `
@@ -482,6 +436,231 @@
         sendBtn.addEventListener('click', sendMessage);
         textInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') sendMessage();
+        });
+
+        // ==========================================================
+        // === ЛОГИКА МОДАЛКИ ПРОВЕРКИ НОМЕРА ===
+        // ==========================================================
+        const phoneCheckModal = document.getElementById('phoneCheckModal');
+        const phoneInput = document.getElementById('phoneInput');
+        const phoneCheckBtn = document.getElementById('phoneCheckBtn');
+        const phoneResult = document.getElementById('phoneResult');
+        const phoneCloseBtn = document.getElementById('phoneCloseBtn');
+
+                // Блокировка скролла фона при открытии любой модалки
+        function lockBodyScroll() {
+        document.body.style.overflow = 'hidden';
+        }
+
+        function unlockBodyScroll() {
+        document.body.style.overflow = '';
+        }
+
+        // Для модалки проверки номера
+        phoneCheckModal.addEventListener('show', lockBodyScroll);
+        phoneCheckModal.addEventListener('close', unlockBodyScroll);
+
+        // Для модалки настроек
+        settingsModal.addEventListener('show', lockBodyScroll);
+        settingsModal.addEventListener('close', unlockBodyScroll);
+
+        // Для модалки истории
+        historyModal.addEventListener('show', lockBodyScroll);
+        historyModal.addEventListener('close', unlockBodyScroll);
+
+        const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const ICON_CROSS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const ICON_SEARCH = `<svg class="pcm-icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
+        const ICON_SPINNER = `<svg class="pcm-icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: pcm-spin 0.8s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>`;
+
+        // Форматирование ввода: строго +7 (XXX) XXX-XX-XX и макс 10 цифр после кода
+        phoneInput.addEventListener('input', (e) => {
+            let digits = e.target.value.replace(/\D/g, '');
+
+            // Убираем 7 или 8 в начале, если пользователь их ввел/вставил
+            if (digits.startsWith('8')) {
+                digits = digits.substring(1);
+            } else if (digits.startsWith('7')) {
+                digits = digits.substring(1);
+            }
+
+            // Жесткое ограничение: максимум 10 цифр (код города + номер)
+            digits = digits.substring(0, 10);
+
+            let formatted = '+7';
+            if (digits.length > 0) formatted += ' (' + digits.substring(0, 3);
+            if (digits.length >= 4) formatted += ') ' + digits.substring(3, 6);
+            if (digits.length >= 7) formatted += '-' + digits.substring(6, 8);
+            if (digits.length >= 9) formatted += '-' + digits.substring(8, 10);
+
+            e.target.value = formatted;
+        });
+
+        // Запрет стирать "+7" полностью и обработка Enter
+        phoneInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && phoneInput.value.length <= 3) {
+                e.preventDefault();
+                phoneInput.value = '+7';
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                phoneCheckBtn.click();
+            }
+        });
+
+        function resetPhoneCheck() {
+            phoneInput.value = '+7 '; // Сразу даём готовый префикс с пробелом для ввода
+            phoneResult.hidden = true;
+            phoneResult.innerHTML = '';
+            phoneCheckBtn.innerHTML = ICON_SEARCH;
+            phoneCheckBtn.disabled = false;
+        }
+
+        // Открытие модалки по клику на карточку
+        document.getElementById('phoneCard').addEventListener('click', () => {
+            closeSidebar();
+            resetPhoneCheck();
+            phoneCheckModal.showModal();
+            setTimeout(() => phoneInput.focus(), 100);
+        });
+
+
+        // Проверка номера через Flask + PostgreSQL
+        phoneCheckBtn.addEventListener('click', async () => {
+            const digits = phoneInput.value.replace(/\D/g, '');
+
+            // Должно быть ровно 11 цифр: 7 + 10 цифр номера
+            if (digits.length !== 11) {
+                phoneInput.focus();
+                phoneInput.style.animation = 'pcm-shake 0.4s';
+                setTimeout(() => phoneInput.style.animation = '', 400);
+                return;
+            }
+
+            phoneCheckBtn.disabled = true;
+            phoneCheckBtn.innerHTML = ICON_SPINNER;
+            phoneResult.hidden = true;
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/check_phone', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        phone: phoneInput.value.trim()
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Не удалось проверить номер');
+                }
+
+                showPhoneResult(data);
+
+            } catch (error) {
+                console.error('Ошибка проверки номера:', error);
+
+                showPhoneError(
+                    error.message || 'Ошибка соединения с сервером. Проверьте, запущен ли main.py.'
+                );
+
+            } finally {
+                phoneCheckBtn.disabled = false;
+                phoneCheckBtn.innerHTML = ICON_SEARCH;
+            }
+        });
+
+
+        // Отображение результата проверки
+        function showPhoneResult(data) {
+            phoneResult.hidden = false;
+
+            // Номер отсутствует в базе
+            if (!data.found) {
+                phoneResult.className = 'pcm-result not-found';
+                phoneResult.innerHTML = `
+                    <div class="pcm-result-icon">${ICON_CROSS}</div>
+                    <div class="pcm-result-text">
+                        <div class="pcm-result-title">Номер не найден в базе</div>
+                        <div class="pcm-result-desc">
+                            Будьте осторожны! Рекомендуем не сообщать этому номеру
+                            личные данные и не переводить деньги.
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Номер найден
+            const details = data.details || {};
+
+            const description = [
+                details.kind === 'bank' ? 'Категория: Банк' :
+                details.kind === 'telecom' ? 'Категория: Оператор связи' :
+                null,
+
+                details.address_text
+                    ? `Адрес: ${details.address_text}`
+                    : null,
+
+                details.domain
+                    ? `Сайт: ${details.domain}`
+                    : null,
+
+                details.phone_notes
+                    ? details.phone_notes
+                    : null,
+
+                details.phone_verified_at
+                    ? `Дата проверки: ${details.phone_verified_at}`
+                    : null
+            ].filter(Boolean);
+
+            phoneResult.className = 'pcm-result found';
+
+            phoneResult.innerHTML = `
+                <div class="pcm-result-icon">${ICON_CHECK}</div>
+                <div class="pcm-result-text">
+                    <div class="pcm-result-title">Номер определён</div>
+                    <div class="pcm-result-desc">
+                        <strong>${escapeHtml(data.organization || 'Организация')}</strong>
+                        ${description.map(item => escapeHtml(item)).join('<br>')}
+                    </div>
+                </div>
+            `;
+        }
+
+
+        // Отображение ошибки сервера или соединения
+        function showPhoneError(message) {
+            phoneResult.hidden = false;
+            phoneResult.className = 'pcm-result not-found';
+
+            phoneResult.innerHTML = `
+                <div class="pcm-result-icon">${ICON_CROSS}</div>
+                <div class="pcm-result-text">
+                    <div class="pcm-result-title">Не удалось проверить номер</div>
+                    <div class="pcm-result-desc">
+                        ${escapeHtml(message)}
+                    </div>
+                </div>
+            `;
+        }
+
+
+        phoneCloseBtn.addEventListener('click', () => {
+            phoneCheckModal.close();
+            resetPhoneCheck();
+        });
+
+        phoneCheckModal.addEventListener('click', (e) => {
+            if (e.target === phoneCheckModal) {
+                phoneCheckModal.close();
+                resetPhoneCheck();
+            }
         });
     </script>
 </body>
