@@ -1,7 +1,17 @@
+from pathlib import Path
+from dotenv import load_dotenv
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+
 from rag.bm25 import build_index
-from rag.rag import run_rag
+from agent.llm import create_main_agent
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+import os
+
+print("GROQ_API_KEY загружен:", bool(os.getenv("GROQ_API_KEY")))
 
 # Временная база документов для проверки
 docs = {
@@ -271,50 +281,102 @@ docs = {
     },
 }
 
-
 # ====== HTTP-СЕРВЕР ======
+
+
 app = Flask(__name__)
-CORS(app)  # Разрешаем фронтенду обращаться к бэкенду
+app.json.ensure_ascii = False
+CORS(app)
 
-# Строим индекс ОДИН РАЗ при запуске сервера
+# ====== ИНИЦИАЛИЗАЦИЯ BM25 ======
+
 print("🔨 Строим индекс BM25...")
+
 bm25_index = build_index(docs)
-print(f"✅ Готово! Документов: {bm25_index['N']}, средняя длина: {bm25_index['avgdl']:.2f}")
+
+print(
+    f"✅ Готово! Документов: {bm25_index['N']}, "
+    f"средняя длина: {bm25_index['avgdl']:.2f}"
+)
+
+# ====== СОЗДАНИЕ ГЛАВНОГО АГЕНТА ======
+
+print("🤖 Создаём агента FRAUDI...")
+
+agent = create_main_agent(
+    docs=docs,
+    bm25_index=bm25_index,
+)
+
+print("✅ Агент FRAUDI готов к работе!")
 
 
-@app.route('/ask', methods=['POST'])
+# ====== ЭНДПОИНТ ДЛЯ ФРОНТЕНДА ======
+
+@app.route("/ask", methods=["POST"])
 def ask():
-    """Эндпоинт для фронтенда: принимает вопрос, возвращает ответ + источники."""
-    data = request.json
-    question = data.get('question', '').strip()
+    """Принимает вопрос пользователя и передаёт его главному агенту."""
+
+    data = request.get_json(silent=True) or {}
+    question = data.get("question", "").strip()
 
     if not question:
         return jsonify({"error": "Вопрос не задан"}), 400
 
-    # Запускаем RAG
-    state = run_rag(
-        question=question,
-        docs=docs,
-        bm25_index=bm25_index,
-        k=3
+    # Идентификатор диалога нужен для сохранения состояния агента.
+    # Фронтенд может передавать свой conversation_id.
+    conversation_id = data.get("conversation_id", "demo")
+
+    print(f"\n👤 Пользователь: {question}")
+
+    # Запускаем главного агента.
+    # Он самостоятельно выбирает нужный инструмент.
+    result = agent.invoke(
+        {
+            "messages": [
+                {"role": "user", "content": question}
+            ]
+        },
+        config={
+            "configurable": {
+                "thread_id": conversation_id
+            }
+        },
     )
 
-    # Формируем список источников
+    # Получаем итоговый ответ главного агента.
+    answer = result["messages"][-1].content
+
+    # Извлекаем источники, если был вызван analyze_fraud.
     sources_list = []
-    if state.get("sources"):
-        for s in state["sources"]:
-            sources_list.append({
-                "id": s["id"],
-                "schema": s["schema"]
-            })
+
+    for message in result["messages"]:
+        if getattr(message, "type", None) == "tool":
+            if getattr(message, "name", None) == "analyze_fraud":
+                try:
+                    import json
+
+                    tool_result = json.loads(message.content)
+                    sources_list = tool_result.get("sources", [])
+                except (json.JSONDecodeError, TypeError):
+                    pass
+
+    print(f"🤖 FRAUDI: {answer}")
 
     return jsonify({
-        "answer": state["answer"],
+        "answer": answer,
         "sources": sources_list
     })
 
 
-if __name__ == '__main__':
+# ====== ЗАПУСК СЕРВЕРА ======
+
+if __name__ == "__main__":
     print("\n🚀 Сервер запущен: http://127.0.0.1:5000")
     print("📡 Эндпоинт: POST /ask\n")
-    app.run(host='127.0.0.1', port=5000, debug=True)
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=True
+    )

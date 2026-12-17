@@ -1,6 +1,4 @@
-
 from pydantic import BaseModel, ConfigDict
-
 
 class RAGResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")

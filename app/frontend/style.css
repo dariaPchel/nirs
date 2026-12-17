@@ -64,11 +64,21 @@ body {
 .chat-area {
     flex: 1;
     padding: 20px 15px 0 15px; /* Было 20px 15px. 0 снизу убирает "подушку" */
+    padding: 20px 15px 0 15px; /* Было 20px 15px. 0 снизу убирает "подушку" */
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 24px;
+    gap: 24px;
     background-image: radial-gradient(#d0d0d0 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.card-icon img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    display: block;
+}
     background-size: 20px 20px;
 }
 .card-icon img {
@@ -972,8 +982,8 @@ body {
 
 .mascot-on-message {
     position: absolute;
-    top: -72px;        
-    left: 12px;        
+    top: -72px;
+    left: 12px;
     width: 80px;
     height: 80px;
     z-index: 5;
